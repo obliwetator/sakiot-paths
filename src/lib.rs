@@ -62,6 +62,19 @@ impl RecordingKey {
         PathBuf::from(trim(root)).join(format!("{}.dat", self.stem))
     }
 
+    /// Per-recording HLS cache: `{root}/{dir_suffix}/hls-{stem}/`.
+    pub fn live_dir(&self, root: &str) -> PathBuf {
+        self.recording_dir(root).join(format!("hls-{}", self.stem))
+    }
+
+    pub fn live_playlist_path(&self, root: &str) -> PathBuf {
+        self.live_dir(root).join("playlist.m3u8")
+    }
+
+    pub fn live_segment_path(&self, root: &str, name: &str) -> PathBuf {
+        self.live_dir(root).join(name)
+    }
+
     pub fn audio_url(&self) -> String {
         format!(
             "/api/audio/{}/{}/{:04}/{:02}/{}",
@@ -186,6 +199,24 @@ mod tests {
     fn audio_url_pads_month() {
         let k = RecordingKey::new(1, 2, 2026, 4, "s");
         assert_eq!(k.audio_url(), "/api/audio/1/2/2026/04/s");
+    }
+
+    #[test]
+    fn live_dir_layout() {
+        let k = RecordingKey::new(1, 2, 2026, 4, "1700000000000-42");
+        assert_eq!(
+            k.live_dir("./voice_recordings").to_string_lossy(),
+            "./voice_recordings/1/2/2026/04/hls-1700000000000-42"
+        );
+        assert_eq!(
+            k.live_playlist_path("./voice_recordings").to_string_lossy(),
+            "./voice_recordings/1/2/2026/04/hls-1700000000000-42/playlist.m3u8"
+        );
+        assert_eq!(
+            k.live_segment_path("./voice_recordings", "seg_00001.m4s")
+                .to_string_lossy(),
+            "./voice_recordings/1/2/2026/04/hls-1700000000000-42/seg_00001.m4s"
+        );
     }
 
     #[test]
